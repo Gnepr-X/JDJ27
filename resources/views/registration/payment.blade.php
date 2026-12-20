@@ -1,18 +1,21 @@
 @extends('layouts.public')
 
+@php
+    $isTshirt = $payment->type === \App\Models\Payment::TYPE_TSHIRT;
+    $order = $payment->tshirtOrder;
+    $validated = $payment->isValidated();
+    $hasProof = $payment->hasProof();
+    $rejected = $payment->status === \App\Models\Payment::STATUS_REJECTED;
+    $waiting = $hasProof && ! $validated && ! $rejected;
+@endphp
+
 @section('title', 'Paiement')
-@section('heading', 'Paiement de l\'inscription')
-@section('subheading', 'Étape 1 sur 3 · Paiement')
+@section('heading', $isTshirt ? 'Paiement du T-shirt' : "Paiement de l'inscription")
+@section('subheading', $isTshirt ? 'Étape 2 sur 3 · Paiement du T-shirt' : 'Étape 1 sur 3 · Paiement')
 
 @section('content')
-    @php
-        $validated = $payment->isValidated();
-        $hasProof = (bool) $payment->proof;
-        $rejected = $payment->status === \App\Models\Payment::STATUS_REJECTED;
-        $waiting = $hasProof && ! $validated && ! $rejected;
-    @endphp
 
-    {{-- Récapitulatif du pèlerin --}}
+    {{-- Récapitulatif --}}
     <div class="rounded-2xl border border-pine/20 bg-white p-5">
         <div class="flex gap-4">
             @if ($pilgrim->photo_url)
@@ -26,18 +29,45 @@
                 <p class="text-sm">{{ $pilgrim->telephone }}</p>
             </div>
         </div>
+
+        @if ($isTshirt && $order)
+            <hr class="my-4 border-sand">
+            <p class="text-sm">
+                T-shirt officiel JDJ 27 · taille <strong>{{ $order->size }}</strong> · quantité <strong>{{ $order->quantity }}</strong>
+            </p>
+        @endif
     </div>
 
     {{-- Paiement validé --}}
     @if ($validated)
         <div class="mt-6 rounded-2xl border border-pine/30 bg-pine/10 p-5">
             <p class="font-display text-lg font-bold text-pine">Paiement validé ✓</p>
-            <p class="mt-1 text-sm">Votre inscription est confirmée.</p>
-            @if ($pilgrim->pilgrim_number)
-                <p class="mt-3 text-sm text-ink/70">N° pèlerin</p>
-                <p class="font-display text-2xl font-bold text-pine">{{ $pilgrim->pilgrim_number }}</p>
+
+            @if ($isTshirt)
+                <p class="mt-1 text-sm">Votre T-shirt est payé. Merci !</p>
+
+                <a href="{{ route('card.show', $pilgrim) }}"
+                   class="mt-4 block rounded-2xl bg-pine px-4 py-3.5 text-center font-semibold text-white hover:bg-pine-dark">
+                    Voir ma carte du pèlerin
+                </a>
+            @else
+                <p class="mt-1 text-sm">Votre inscription est confirmée.</p>
+
+                @if ($pilgrim->pilgrim_number)
+                    <p class="mt-3 text-sm text-ink/70">N° pèlerin</p>
+                    <p class="font-display text-2xl font-bold text-pine">{{ $pilgrim->pilgrim_number }}</p>
+                @endif
+
+                <a href="{{ route('shop.show', $pilgrim) }}"
+                   class="mt-4 block rounded-2xl bg-pine px-4 py-3.5 text-center font-semibold text-white hover:bg-pine-dark">
+                    Commander mon T-shirt
+                </a>
+
+                <a href="{{ route('card.show', $pilgrim) }}"
+                   class="mt-3 block text-center text-sm font-semibold text-pine underline">
+                    Voir ma carte du pèlerin
+                </a>
             @endif
-            <p class="mt-3 text-sm text-ink/70">La boutique T-shirt et votre carte seront disponibles très bientôt.</p>
         </div>
     @else
         {{-- Instructions de paiement --}}
@@ -75,7 +105,7 @@
             <div class="mt-6 rounded-2xl border border-gold bg-gold/20 p-5">
                 <p class="font-display text-lg font-bold">Preuve reçue · en attente de validation</p>
                 <p class="mt-1 text-sm">Notre équipe vérifie votre paiement. Revenez sur cette page pour suivre l'avancement.</p>
-                <a href="{{ route('registration.payment', $pilgrim) }}"
+                <a href="{{ route('pilgrim.payments.show', [$pilgrim, $payment]) }}"
                    class="mt-3 inline-block rounded-xl border border-pine px-4 py-2 text-sm font-semibold text-pine hover:bg-pine hover:text-white">
                     Actualiser le statut
                 </a>
@@ -93,7 +123,7 @@
                 {{ $waiting ? 'Envoyer une autre preuve' : 'Envoyer ma preuve de paiement' }}
             </summary>
 
-            <form id="proof-form" method="POST" action="{{ route('registration.payment.proof', $pilgrim) }}"
+            <form id="proof-form" method="POST" action="{{ route('pilgrim.payments.proof', [$pilgrim, $payment]) }}"
                   enctype="multipart/form-data" class="mt-4 space-y-4">
                 @csrf
 
@@ -109,6 +139,23 @@
                 </button>
             </form>
         </details>
+
+        {{-- Modifier la commande de T-shirt + accès à la carte --}}
+        @if ($isTshirt && $order)
+            <form method="POST" action="{{ route('shop.cancel', [$pilgrim, $order]) }}" class="mt-4"
+                  onsubmit="return confirm('Annuler cette commande pour en créer une nouvelle ?')">
+                @csrf
+                <button type="submit"
+                        class="w-full rounded-2xl border border-ink/30 px-4 py-3 text-sm font-semibold text-ink/80 hover:bg-sand">
+                    Modifier ma commande (taille, quantité, moyen de paiement)
+                </button>
+            </form>
+
+            <a href="{{ route('card.show', $pilgrim) }}"
+               class="mt-4 block text-center text-sm font-semibold text-pine underline">
+                Voir ma carte du pèlerin
+            </a>
+        @endif
     @endif
 
     {{-- Lien personnel --}}

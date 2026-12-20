@@ -11,25 +11,35 @@ use Illuminate\View\View;
 
 class PaymentController extends Controller
 {
-    public function show(Pilgrim $pilgrim): View
+    /**
+     * Paiement des frais d'inscription (lien envoyé juste après le formulaire).
+     */
+    public function registration(Pilgrim $pilgrim): View
     {
-        $payment = $this->registrationPayment($pilgrim);
+        $payment = $pilgrim->payments()
+            ->where('payments.type', Payment::TYPE_REGISTRATION)
+            ->latest('payments.id')
+            ->firstOrFail();
 
-        $pilgrim->load(['doyenne', 'paroisse']);
-
-        return view('registration.payment', [
-            'pilgrim' => $pilgrim,
-            'payment' => $payment,
-            'number' => config("jdj.payment_methods.{$payment->method}.number"),
-        ]);
+        return $this->render($pilgrim, $payment);
     }
 
-    public function storeProof(Request $request, Pilgrim $pilgrim): RedirectResponse
+    /**
+     * Page d'un paiement précis du pèlerin (inscription ou T-shirt).
+     */
+    public function show(Pilgrim $pilgrim, Payment $payment): View
     {
-        $payment = $this->registrationPayment($pilgrim);
+        abort_unless($payment->pilgrim_id === $pilgrim->id, 404);
+
+        return $this->render($pilgrim, $payment);
+    }
+
+    public function storeProof(Request $request, Pilgrim $pilgrim, Payment $payment): RedirectResponse
+    {
+        abort_unless($payment->pilgrim_id === $pilgrim->id, 404);
 
         if ($payment->isValidated()) {
-            return redirect()->route('registration.payment', $pilgrim);
+            return redirect()->route('pilgrim.payments.show', [$pilgrim, $payment]);
         }
 
         $request->validate([
@@ -55,15 +65,19 @@ class PaymentController extends Controller
         }
 
         return redirect()
-            ->route('registration.payment', $pilgrim)
+            ->route('pilgrim.payments.show', [$pilgrim, $payment])
             ->with('success', 'Votre preuve de paiement a bien été envoyée.');
     }
 
-    private function registrationPayment(Pilgrim $pilgrim): Payment
+    private function render(Pilgrim $pilgrim, Payment $payment): View
     {
-        return $pilgrim->payments()
-            ->where('payments.type', Payment::TYPE_REGISTRATION)
-            ->latest('payments.id')
-            ->firstOrFail();
+        $pilgrim->load(['doyenne', 'paroisse']);
+        $payment->load('tshirtOrder');
+
+        return view('registration.payment', [
+            'pilgrim' => $pilgrim,
+            'payment' => $payment,
+            'number' => config("jdj.payment_methods.{$payment->method}.number"),
+        ]);
     }
 }
