@@ -44,6 +44,7 @@ class CardController extends Controller
             'pilgrim' => $pilgrim,
             'tshirt' => $this->tshirtInfo($pilgrim),
             'photo' => $this->photoForPdf($pilgrim),
+            'logo' => $this->logoForPdf(),
             'qr' => 'data:image/svg+xml;base64,' . base64_encode($qrSvg),
         ])->setPaper('a6', 'portrait');
 
@@ -93,8 +94,8 @@ class CardController extends Controller
     }
 
     /**
-     * Photo encodée en base64 avec dimensions ajustées à un cadre de 80 x 100 px
-     * (DomPDF ne gère pas object-fit).
+     * Photo recadrée au centre pour remplir un cadre de 30 x 38 mm
+     * (les valeurs sont en millimètres, pour le positionnement dans le PDF).
      */
     private function photoForPdf(Pilgrim $pilgrim): ?array
     {
@@ -110,13 +111,61 @@ class CardController extends Controller
         }
 
         [$width, $height] = $size;
-        $scale = min(80 / $width, 100 / $height);
+
+        $boxWidth = 30;
+        $boxHeight = 38;
+
+        $scale = max($boxWidth / $width, $boxHeight / $height);
+        $imageWidth = $width * $scale;
+        $imageHeight = $height * $scale;
 
         return [
             'src' => 'data:' . Storage::disk('public')->mimeType($pilgrim->photo)
                 . ';base64,' . base64_encode(file_get_contents($path)),
-            'width' => (int) round($width * $scale),
-            'height' => (int) round($height * $scale),
+            'width' => $this->mm($imageWidth),
+            'height' => $this->mm($imageHeight),
+            'left' => $this->mm(($boxWidth - $imageWidth) / 2),
+            'top' => $this->mm(($boxHeight - $imageHeight) / 2),
         ];
+    }
+
+    /**
+     * Logo facultatif : public/images/logo.png, centré dans un cadre de 16 x 16 mm.
+     */
+    private function logoForPdf(): ?array
+    {
+        $path = public_path('images/logo-jdj-2027.jpeg');
+
+        if (! file_exists($path)) {
+            return null;
+        }
+
+        $size = getimagesize($path);
+
+        if (! $size || ! $size[0] || ! $size[1]) {
+            return null;
+        }
+
+        [$width, $height] = $size;
+
+        $boxSize = 16;
+        $maxSize = 12;
+
+        $scale = min($maxSize / $width, $maxSize / $height);
+        $imageWidth = $width * $scale;
+        $imageHeight = $height * $scale;
+
+        return [
+            'src' => 'data:image/png;base64,' . base64_encode(file_get_contents($path)),
+            'width' => $this->mm($imageWidth),
+            'height' => $this->mm($imageHeight),
+            'left' => $this->mm(($boxSize - $imageWidth) / 2),
+            'top' => $this->mm(($boxSize - $imageHeight) / 2),
+        ];
+    }
+
+    private function mm(float $value): string
+    {
+        return number_format($value, 2, '.', '');
     }
 }

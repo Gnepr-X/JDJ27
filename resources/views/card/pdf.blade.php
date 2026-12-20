@@ -6,84 +6,140 @@
     <style>
         @page { margin: 0; }
 
+        html, body { margin: 0; padding: 0; }
+
         body {
-            margin: 0;
-            padding: 0;
             font-family: DejaVu Sans, sans-serif;
             color: #1d2b25;
-            background: #fdf6ef;
         }
 
-        table { border-collapse: collapse; }
+        .abs { position: absolute; }
 
-        .head { background: #0f4c3a; padding: 18px 22px; }
-        .diocese { color: #e8c05a; font-size: 9px; letter-spacing: 1px; text-transform: uppercase; }
-        .title { color: #e8c05a; font-size: 22px; font-weight: bold; margin-top: 4px; }
+        /* Fond de page */
+        .bg { left: 0; top: 0; width: 105mm; height: 148mm; background: #fdf6ef; }
 
-        .body { padding: 22px; }
+        /* --- Bandeau --- */
+        .header { left: 0; top: 0; width: 105mm; height: 32mm; background: #0f4c3a; }
+        .stripe { left: 0; top: 32mm; width: 105mm; height: 1.4mm; background: #e8c05a; }
 
-        .photo-box { width: 90px; height: 110px; background: #eee6d0; text-align: center; vertical-align: middle; }
-        .photo-empty { font-size: 10px; color: #777; }
+        .diocese { left: 7mm; top: 7.5mm; width: 70mm; font-size: 5.5pt; letter-spacing: 1.2pt; color: #e8c05a; }
+        .brand { left: 7mm; top: 11.5mm; font-size: 30pt; font-weight: bold; color: #ffffff; letter-spacing: 0.5pt; line-height: 1; }
+        .subtitle { left: 7mm; top: 25mm; font-size: 6pt; font-weight: bold; letter-spacing: 1.6pt; color: #e8c05a; }
 
-        .name { font-size: 15px; font-weight: bold; }
-        .line { font-size: 11px; margin-top: 5px; }
+        .logo-box { left: 82mm; top: 8mm; width: 16mm; height: 16mm; background: #ffffff; border-radius: 3mm; overflow: hidden; }
+        .badge {
+            left: 76mm; top: 12mm; width: 22mm;
+            border: 0.4mm solid #e8c05a; border-radius: 4mm;
+            padding: 1.6mm 0;
+            text-align: center;
+            font-size: 5.5pt; font-weight: bold; letter-spacing: 1.6pt; color: #e8c05a;
+        }
 
-        .num-label { font-size: 10px; color: #666; text-align: right; }
-        .num { font-size: 19px; font-weight: bold; color: #0f4c3a; text-align: right; }
+        /* --- Photo --- */
+        .photo-frame {
+            left: 7mm; top: 43mm; width: 30mm; height: 38mm;
+            border: 0.9mm solid #e8c05a;
+            background: #eee6d0;
+            overflow: hidden;
+        }
+        .photo-empty { left: 0; top: 16mm; width: 30mm; text-align: center; font-size: 7pt; color: #7a8a82; }
 
-        .foot { padding: 0 22px; font-size: 8px; color: #666; }
+        /* --- Identité --- */
+        .identity { left: 45mm; top: 43mm; width: 53mm; }
+        .lastname { font-size: 15pt; font-weight: bold; color: #0f4c3a; line-height: 1.15; }
+        .firstname { font-size: 10.5pt; margin-top: 1mm; }
+        .rule { width: 10mm; height: 0.6mm; background: #e8c05a; margin: 3mm 0; }
+        .label { font-size: 5pt; letter-spacing: 0.8pt; color: #7a8a82; }
+        .value { font-size: 8pt; font-weight: bold; line-height: 1.25; margin: 0.6mm 0 2.6mm 0; }
+
+        /* --- Bloc QR + numéro --- */
+        .card { left: 7mm; top: 92mm; width: 90.4mm; height: 37.4mm; background: #ffffff; border: 0.3mm solid #e3dbc5; border-radius: 3mm; }
+        .qr { left: 11mm; top: 96mm; width: 30mm; height: 30mm; }
+        .num-block { left: 46mm; top: 102mm; width: 50mm; }
+        .num-label { font-size: 5.5pt; letter-spacing: 1.2pt; color: #7a8a82; }
+        .number { font-size: 15.5pt; font-weight: bold; color: #0f4c3a; margin-top: 1mm; }
+        .status {
+            display: inline-block;
+            margin-top: 3mm;
+            padding: 1.3mm 3mm;
+            background: #0f4c3a; color: #e8c05a;
+            border-radius: 3mm;
+            font-size: 5pt; letter-spacing: 0.8pt;
+        }
+
+        /* --- Pied de page --- */
+        .footer { left: 0; top: 138.4mm; width: 105mm; height: 8.2mm; background: #0f4c3a; border-top: 0.8mm solid #e8c05a; }
+        .footer-left { left: 7mm; top: 141.9mm; width: 62mm; font-size: 5.5pt; color: #e8c05a; }
+        .footer-right { left: 60mm; top: 141.9mm; width: 38mm; text-align: right; font-size: 5.5pt; color: #e8c05a; }
     </style>
 </head>
 <body>
 
-    <div class="head">
-        <div class="diocese">{{ config('jdj.diocese') }}</div>
-        <div class="title">JDJ 27 · PÈLERIN</div>
+    <div class="abs bg"></div>
+
+    {{-- Bandeau --}}
+    <div class="abs header"></div>
+    <div class="abs stripe"></div>
+
+    <div class="abs diocese">{{ mb_strtoupper(config('jdj.diocese')) }}</div>
+    <div class="abs brand">JDJ 27</div>
+    <div class="abs subtitle">CARTE DU PÈLERIN</div>
+
+    @if ($logo)
+        <div class="abs logo-box">
+            <img class="abs" src="{{ $logo['src'] }}"
+                 style="left: {{ $logo['left'] }}mm; top: {{ $logo['top'] }}mm; width: {{ $logo['width'] }}mm; height: {{ $logo['height'] }}mm;" alt="">
+        </div>
+    @else
+        <div class="abs badge">PÈLERIN</div>
+    @endif
+
+    {{-- Photo --}}
+    <div class="abs photo-frame">
+        @if ($photo)
+            <img class="abs" src="{{ $photo['src'] }}"
+                 style="left: {{ $photo['left'] }}mm; top: {{ $photo['top'] }}mm; width: {{ $photo['width'] }}mm; height: {{ $photo['height'] }}mm;" alt="">
+        @else
+            <div class="abs photo-empty">Photo</div>
+        @endif
     </div>
 
-    <div class="body">
-        <table width="100%">
-            <tr>
-                <td class="photo-box">
-                    @if ($photo)
-                        <img src="{{ $photo['src'] }}" width="{{ $photo['width'] }}" height="{{ $photo['height'] }}" alt="">
-                    @else
-                        <span class="photo-empty">Photo</span>
-                    @endif
-                </td>
+    {{-- Identité --}}
+    <div class="abs identity">
+        <div class="lastname">{{ $pilgrim->nom }}</div>
+        <div class="firstname">{{ $pilgrim->prenom }}</div>
 
-                <td style="vertical-align: top; padding-left: 16px;">
-                    <div class="name">{{ $pilgrim->full_name }}</div>
-                    <div class="line">{{ $pilgrim->paroisse->name }}</div>
-                    <div class="line">Doyenné {{ $pilgrim->doyenne->name }}</div>
+        <div class="rule"></div>
 
-                    @if ($tshirt)
-                        <div class="line">
-                            T-shirt : {{ $tshirt['size'] }}{{ $tshirt['quantity'] > 1 ? ' × ' . $tshirt['quantity'] : '' }}
-                            · {{ $tshirt['paid'] ? 'Payé' : 'Paiement en attente' }}
-                        </div>
-                    @endif
-                </td>
-            </tr>
-        </table>
+        <div class="label">PAROISSE OU GROUPE</div>
+        <div class="value">{{ $pilgrim->paroisse->name }}</div>
 
-        <table width="100%" style="margin-top: 26px;">
-            <tr>
-                <td style="width: 110px; vertical-align: bottom;">
-                    <img src="{{ $qr }}" width="105" height="105" alt="QR code">
-                </td>
+        <div class="label">DOYENNÉ</div>
+        <div class="value">{{ $pilgrim->doyenne->name }}</div>
 
-                <td style="vertical-align: bottom;">
-                    <div class="num-label">N° pèlerin</div>
-                    <div class="num">{{ $pilgrim->pilgrim_number }}</div>
-                </td>
-            </tr>
-        </table>
+        @if ($tshirt)
+            <div class="label">T-SHIRT</div>
+            <div class="value">
+                {{ $tshirt['size'] }}{{ $tshirt['quantity'] > 1 ? ' × ' . $tshirt['quantity'] : '' }}
+                · {{ $tshirt['paid'] ? 'Payé' : 'Paiement en attente' }}
+            </div>
+        @endif
     </div>
 
-    <div class="foot">
-        Scannez le QR code pour afficher la carte en ligne.
+    {{-- QR code + numéro --}}
+    <div class="abs card"></div>
+    <img class="abs qr" src="{{ $qr }}" alt="QR code">
+
+    <div class="abs num-block">
+        <div class="num-label">N° PÈLERIN</div>
+        <div class="number">{{ $pilgrim->pilgrim_number }}</div>
+        <div class="status">INSCRIPTION CONFIRMÉE</div>
     </div>
+
+    {{-- Pied de page --}}
+    <div class="abs footer"></div>
+    <div class="abs footer-left">Scannez le QR code pour afficher la carte en ligne.</div>
+    <div class="abs footer-right">Émise le {{ now()->format('d/m/Y') }}</div>
 
 </body>
 </html>
